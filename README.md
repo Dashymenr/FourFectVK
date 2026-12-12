@@ -1,8 +1,8 @@
 # FourFectVK — PanVK-G57
 
-### Native Vulkan Driver Development for Mali-G57 MP6 · Valhall Gen 1 · Job Manager
+### Native Vulkan Driver Development for Mali-G57 MP6 · Valhall Gen 1 · Job Manager · Backported to KBase UAPI 11.21
 
-**An experimental PanVK development project focused on performance optimization, compatibility, and hardware efficiency for ARM Mali-G57 devices.**
+**An experimental PanVK development project focused on performance optimization, compatibility, and hardware efficiency for ARM Mali-G57 devices running older KBase interfaces.**
 
 ---
 
@@ -10,7 +10,7 @@
 
 **FourFectVK** is an independent PanVK development project targeting the ARM Mali-G57 MP6 GPU found in the Huawei Kirin 820 platform.
 
-The project aims to improve the efficiency, performance, reliability, and application compatibility of Mesa's PanVK Vulkan driver on Mali-G57 hardware.
+A core engineering milestone of this repository is **backporting upstream PanVK down to Mali KBase UAPI 11.21** using the Huawei Nova 7 SE kernel source code. While upstream PanVK typically expects newer kernel interfaces, FourFectVK brings modern Valhall Vulkan driver development to older Android 10 / KBase 11.21 environments.
 
 Rather than focusing exclusively on enabling Vulkan functionality, FourFectVK emphasizes continued source-level engineering, systematic bottleneck investigation, and measurable optimization.
 
@@ -28,13 +28,13 @@ Its long-term objective is to develop a highly optimized Mali Vulkan implementat
 | GPU frontend | Job Manager (JM) |
 | Reported GPU ID | `0x90800011` |
 | Android version | Android 10 |
-| Kernel interface | Mali KBase |
-| KBase UAPI | 11.38 |
+| Kernel interface | Mali KBase (Nova 7 SE kernel source) |
+| KBase UAPI | 11.21 (backported from upstream) |
 | Development environment | Rootless Termux |
 
-**Primary target:** Mali-G57 MP6 on the Huawei Kirin 820.
+**Primary target:** Mali-G57 MP6 on the Huawei Kirin 820 (KBase UAPI 11.21).
 
-Other Mali devices are potential future compatibility targets. They are not considered supported or validated unless independently tested.
+Other Mali devices—especially those stuck on older KBase UAPI versions—are potential future compatibility targets. They are not considered supported or validated unless independently tested.
 
 ---
 
@@ -43,7 +43,7 @@ Other Mali devices are potential future compatibility targets. They are not cons
 FourFectVK is built around three primary engineering objectives:
 
 1. **Performance:** Reduce unnecessary CPU and GPU work, memory overhead, synchronization costs, and execution inefficiencies.
-2. **Compatibility:** Expand Vulkan functionality and application compatibility while preserving rendering correctness.
+2. **Compatibility:** Expand Vulkan functionality and application compatibility on older KBase interfaces while preserving rendering correctness.
 3. **Hardware efficiency:** Improve frame pacing, sustained performance, resource utilization, and performance per watt.
 
 Development follows a staged approach based on source investigation, measurable bottlenecks, isolated modifications, and regression testing.
@@ -68,7 +68,7 @@ The project avoids treating speculative optimizations as established improvement
 
 </details>
 
-Phase 1 focuses on foundational driver efficiency improvements.
+Phase 1 focuses on foundational driver efficiency improvements on top of the KBase UAPI 11.21 backport.
 
 Revision r2 introduces seven optional optimization switches targeting CPU-side overhead, descriptor management, format queries, command-pool bookkeeping, and KBase fence handling.
 
@@ -143,7 +143,7 @@ A new revision does not automatically mean that the next phase has begun. Phase 
 
 **Status: In development**
 
-**Objective:** Reduce unnecessary driver overhead and establish a more efficient foundation.
+**Objective:** Reduce unnecessary driver overhead and establish a more efficient foundation on the KBase UAPI 11.21 backport.
 
 Areas of development:
 
@@ -218,22 +218,19 @@ The intention is to move beyond fixed optimization settings where workload-depen
 
 Adaptive mechanisms must also account for correctness, stability, and the overhead of making runtime decisions.
 
-## Phase 5 — Real-World Performance Parity
+## Phase 5 — Real-World Performance Parity & Patch Audit
 
 **Status: Planned**
 
-**Objective:** Establish performance parity with the original vendor driver across representative real-world workloads.
+**Objective:** Establish performance parity with the original vendor driver across representative real-world workloads and audit the initial backport patch series.
 
-Testing priorities:
+Testing and cleanup priorities:
 
-- Actual game performance.
-- Sustained FPS.
-- Frame-time consistency.
-- Stuttering and frame pacing.
-- CPU utilization.
-- GPU utilization.
-- Memory efficiency.
-- Thermal behavior.
+- **Initial patch recovery & audit:** Review the ~100–200 initial bring-up and backport patches (much of which consists of exploratory or noisy changes) to isolate, clean up, and preserve every genuinely significant patch.
+- Actual game performance and sustained FPS.
+- Frame-time consistency, stuttering, and frame pacing.
+- CPU and GPU utilization.
+- Memory efficiency and thermal behavior.
 - Compatibility and rendering correctness.
 
 Comparisons must use equivalent rendering configurations, workloads, and testing conditions.
@@ -256,6 +253,216 @@ Potential comparison areas include:
 - Better CPU efficiency.
 - Improved GPU workload utilization.
 - Lower memory overhead.
+- Better performance per watt.
+- More efficient resource management.
+
+Superiority must be demonstrated through repeatable benchmarks and real application testing.
+
+The goal is not simply to maximize benchmark scores. It is to make better use of the available hardware while maintaining rendering correctness, compatibility, and stability.
+
+---
+
+# Architecture and Kernel Integration
+
+## Mali-G57 — Valhall Gen 1
+
+FourFectVK targets the Mali-G57 MP6, based on ARM's Valhall Gen 1 architecture and using the Job Manager (JM) execution model.
+
+The GPU architecture and kernel interface are central considerations in driver development.
+
+Hardware capabilities, KBase behavior, memory management, job submission, synchronization, and power-management integration can all influence the performance and compatibility of the implementation.
+
+Optimization work must account for the actual behavior of the target hardware rather than assuming that mechanisms used by other Mali architectures apply identically.
+
+## Mali KBase (UAPI 11.21 Backport)
+
+The target platform uses the Mali KBase kernel-driver interface built from the **Huawei Nova 7 SE kernel source code**, which exposes **KBase UAPI 11.21**.
+
+Because upstream PanVK targets newer KBase UAPI revisions, FourFectVK backports the driver down to **11.21** to run natively on this kernel baseline.
+
+Kernel-dependent functionality requires particular attention because userspace driver behavior depends directly on the interface and implementation provided by the device kernel.
+
+Relevant areas include:
+
+- GPU memory allocation and mapping.
+- Job submission and kernel-side scheduling behavior.
+- Synchronization and fence handling.
+- GPU properties and runtime power management.
+
+FourFectVK's optimizations preserve compatibility with the UAPI 11.21 target kernel without making unsupported assumptions about newer KBase implementations.
+
+## Future Multi-Device Compatibility
+
+A long-term objective is to expand FourFectVK beyond its original Kirin 820 target.
+
+The intended direction is a shared optimization core with device-specific compatibility adaptations where necessary.
+
+Because the driver is already backported to KBase UAPI 11.21, it provides a strong starting point for other older Mali devices running legacy Android kernels—though compatibility with UAPI versions lower than 11.21 is not guaranteed or claimed.
+
+Potential compatibility work includes:
+
+- KBase interface adaptation across UAPI revisions.
+- GPU identification and property handling.
+- Kernel-version compatibility and graceful fallback when a kernel lacks required functionality.
+- Hardware-specific scheduling behavior and device-specific memory management.
+
+A newer kernel is not automatically compatible with every older kernel implementation, and an older UAPI version (such as `< 11.21`) may lack critical ioctls or behaviors required by the driver.
+
+Community-provided kernel source code and hardware information may help establish compatibility with additional devices.
+
+**No additional Mali GPU or KBase UAPI version is considered validated solely because it shares the Valhall architecture.**
+
+---
+
+# Performance Investigation
+
+Functional Vulkan support and high application performance are separate engineering challenges.
+
+A driver may correctly execute Vulkan commands while still performing significantly worse than a vendor implementation.
+
+FourFectVK therefore evaluates four distinct areas:
+
+1. **Functional correctness:** Whether the driver performs the requested operations correctly.
+2. **Driver execution efficiency:** How much CPU, GPU, memory, and synchronization overhead the implementation introduces.
+3. **Application performance:** How the driver performs in actual applications and games.
+4. **Sustained hardware efficiency:** How consistently the device performs under prolonged workloads, including thermal and power constraints.
+
+Microbenchmarks are useful for identifying improvements in individual operations, but they cannot independently establish real-world performance gains.
+
+Application-level testing is required to determine whether an optimization meaningfully improves the overall workload.
+
+---
+
+# Release and Revision Strategy
+
+FourFectVK uses incremental revisions within larger development phases.
+
+Example revision sequence:
+
+```text
+Phase 1 r1
+Phase 1 r2
+Phase 1 r3
+Phase 1 r4
+Phase 2 r1
+```
+
+A revision number identifies development progress within a phase. It does not independently indicate that the phase has been completed.
+
+## Release cadence
+
+The intended target is approximately **one official release every 12 days**.
+
+This is a development target, not a requirement to publish an unverified build.
+
+## Official releases
+
+Official releases should contain tested and documented improvements.
+
+Each release should identify:
+
+- The development phase and revision.
+- Included optimizations and changes.
+- Build configuration.
+- Relevant validation results.
+- Known limitations.
+- Build identification and checksums where available.
+
+## Developer backups
+
+A developer backup may be uploaded when unexpected circumstances prevent completion of the normal release cycle.
+
+Examples include:
+
+- Exhausted development credits.
+- Internet interruptions.
+- Infrastructure problems.
+- Unexpected development interruptions.
+
+Developer backups must be clearly labeled as experimental and must not be confused with official releases.
+
+## Build retention
+
+Previous known-good releases should remain available for rollback, regression investigation, and performance comparison.
+
+---
+
+# Testing and Validation Policy
+
+FourFectVK prioritizes reproducible evidence over unverified performance claims.
+
+Development changes should follow this process:
+
+1. Identify a potential inefficiency or compatibility problem.
+2. Investigate the relevant source implementation.
+3. Establish a measurable baseline.
+4. Implement an isolated modification.
+5. Build the modified driver.
+6. Run relevant correctness tests.
+7. Compare performance against the previous revision.
+8. Test on the actual target hardware.
+9. Retain or revert the modification based on the results.
+
+A successful compilation does not establish runtime correctness.
+
+Passing an isolated benchmark does not establish improved application performance.
+
+Passing selected Vulkan tests does not establish complete Vulkan conformance.
+
+Likewise, a performance improvement on one device or workload should not automatically be generalized to other Mali GPUs or applications.
+
+---
+
+# Known Limitations
+
+The following limitations apply to the current documented development status:
+
+- **Unfiltered initial patch base:** The repository currently sits on top of ~100–200 initial bring-up and backport patches that contain substantial noise; isolating and recovering the genuinely significant patches is scheduled for Phase 5 completion.
+- **KBase UAPI floor:** The driver is backported specifically to KBase UAPI 11.21 (via the Huawei Nova 7 SE kernel source) and is not guaranteed to run on kernels exposing UAPI versions lower than 11.21.
+- Phase 1 r2 has not completed comprehensive installed-game performance validation.
+- The reported benchmark improvements are isolated driver-operation measurements.
+- Full Vulkan conformance has not been established.
+- Performance parity with the original vendor driver has not been established.
+- Driver superiority has not been established.
+- Additional Mali GPU models have not been validated.
+
+These are known development boundaries, not claims that the corresponding goals are impossible.
+
+They will be addressed through the roadmap and additional hardware validation.
+
+---
+
+# Credits and Prior Work
+
+FourFectVK builds upon the work of the wider Mesa, Panfrost, and PanVK development communities.
+
+The project acknowledges the foundational contributions of upstream Mesa and the developers whose research, implementations, and patches made further PanVK development possible.
+
+Where code or patches are derived from other projects, their original authorship, licensing terms, and applicable attribution requirements must be preserved.
+
+FourFectVK maintains its own development direction, optimization work, testing process, and release history.
+
+---
+
+# Project Disclaimer
+
+FourFectVK is an experimental graphics-driver development project.
+
+It is not currently presented as a fully Vulkan-conformant implementation.
+
+Hardware validation and performance measurements apply only to the specific hardware, software configuration, and testing conditions documented.
+
+Compatibility and performance must not be assumed across other Mali GPUs, Android devices, or lower KBase UAPI versions without independent validation.
+
+The project does not claim universal application compatibility or guaranteed performance improvements.
+
+---
+
+# Project Objective
+
+**FourFectVK aims to develop a highly optimized, efficient, and compatible PanVK implementation for Mali hardware—starting with KBase UAPI 11.21 devices—through systematic source-level engineering, measurable performance improvements, and progressive hardware support.**
+
+The immediate priority is to complete the five-phase optimization and validation roadmap on the Kirin 820 before expanding toward broader device compatibility and the long-term goal of exceeding the original vendor driver in measurable performance and efficiency.y overhead.
 - Better performance per watt.
 - More efficient resource management.
 
